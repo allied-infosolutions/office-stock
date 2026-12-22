@@ -277,11 +277,10 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // Replace with your Google Sheet "File -> Share -> Publish to web -> CSV" URL
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRuEpm4qESs3AzOMcdwsYBH2HrjqWPUs6okZ8EeRlhyr2rty_PD_Yg0fLZ_FQNRb0tsOnqmYjKsV6Ei/pub?gid=0&single=true&output=csv";
     const SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxxj3CnCsXT5taBeCsAG76bCMCwhzsM1H-h1H5WsnJWswm-TVtq4CkNgdI-g42DZ5YsDQ/exec";
     const STORAGE_KEY = "office_stock_items_web_v1";
-    
+
     let items = [];
     let selectedIndex = 0;
 
@@ -294,25 +293,45 @@
           items = [];
         }
       }
-          sortItems();
+      sortItems();
       render();
     }
 
     function saveItems() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     }
+
     async function pushToSheet(item) {
-  try {
-    await fetch(SCRIPT_WEB_APP_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(item)
-    });
-  } catch (err) {
-    console.error("Sheet update failed:", err);
-  }
-}
+      try {
+        await fetch(SCRIPT_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(item)
+        });
+      } catch (err) {
+        console.error("Sheet update failed:", err);
+      }
+    }
+
+    async function pushAllLocalToSheet() {
+      const status = document.getElementById("statusBox");
+      const updatedItems = items.filter(i => i.lastUpdated);
+      if (!updatedItems.length) {
+        showToast("No local updates to push.");
+        return;
+      }
+      status.textContent = `Pushing ${updatedItems.length} updated items to Google Sheet...`;
+      status.style.display = "block";
+
+      for (const item of updatedItems) {
+        await pushToSheet(item);
+        await new Promise(r => setTimeout(r, 250));
+      }
+
+      status.textContent = `Done! Pushed ${updatedItems.length} items to Google Sheet.`;
+      showToast("All local updates pushed!");
+    }
 
     function sortItems() {
       items.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
@@ -429,58 +448,3 @@
 
         for (let i = 1; i < lines.length; i++) {
           const cols = parseCsvLine(lines[i]);
-          const title = (cols[0] || "").trim();
-          if (!title || existing.has(title.toLowerCase())) continue;
-          const price = parseFloat((cols[1] || "0").trim()) || 0;
-          const qty = parseInt((cols[2] || "0").trim(), 10) || 0;
-          items.push({ title, price, qty, lastUpdated: null });
-          existing.add(title.toLowerCase());
-          added++;
-        }
-
-        sortItems();
-        saveItems();
-        render();
-        status.textContent = `Synced from Google Drive (${added} new titles added).`;
-        status.style.display = "block";
-      } catch (err) {
-        status.textContent = "Sync failed. Check your published Google Sheet CSV URL.";
-        status.style.display = "block";
-      } finally {
-        btn.textContent = "Sync Sheet";
-        btn.disabled = false;
-      }
-    }
-
-    function parseCsvLine(line) {
-      const result = [];
-      let current = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') inQuotes = !inQuotes;
-        else if (ch === "," && !inQuotes) { result.push(current); current = ""; }
-        else current += ch;
-      }
-      result.push(current);
-      return result;
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    loadItems();
-  </script>
-</body>
-</html>
