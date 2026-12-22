@@ -245,6 +245,22 @@
 
     <div class="section-header">
       <h2>Current Stock List (<span id="itemCount">0</span>)</h2>
+      <div style="display:flex; gap:8px; margin:12px 0;">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search book title..."
+        oninput="render()"
+        style="flex:1; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:15px;"
+      />
+      <button
+        type="button"
+        onclick="document.getElementById('searchInput').value=''; render();"
+        style="padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#f1f5f9; font-size:14px; cursor:pointer;"
+      >
+        Clear
+      </button>
+    </div>
     </div>
     <div id="stockList"></div>
   </div>
@@ -350,10 +366,19 @@
       });
     }
 
-    function render() {
+   function render() {
       const select = document.getElementById("titleSelect");
       const list = document.getElementById("stockList");
-      document.getElementById("itemCount").textContent = items.length;
+      const query = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+
+      // Keep original index (idx) so clicking a searched row opens the right item
+      const filtered = items
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => !query || (item.title || "").toLowerCase().includes(query));
+
+      document.getElementById("itemCount").textContent = query
+        ? `${filtered.length} of ${items.length}`
+        : items.length;
 
       select.innerHTML = items.map((item, idx) =>
         `<option value="${idx}" ${idx === selectedIndex ? "selected" : ""}>${escapeHtml(item.title)}</option>`
@@ -364,20 +389,21 @@
         document.getElementById("qtyInput").value = items[selectedIndex].qty;
       }
 
-      list.innerHTML = items.map((item, idx) => `
-        <div class="stock-item ${idx === selectedIndex ? "active" : ""}" onclick="selectItem(${idx})">
-          <div>
-            <div class="item-title">${escapeHtml(item.title)}</div>
-            <div class="item-time">Last updated: ${formatTime(item.lastUpdated)}</div>
-          </div>
-          <div class="item-right">
-            <div class="item-qty">Qty: ${item.qty}</div>
-            <div class="item-price">₹${Number(item.price || 0).toFixed(2)}</div>
-          </div>
-        </div>
-      `).join("");
+      list.innerHTML = filtered.length
+        ? filtered.map(({ item, idx }) => `
+            <div class="stock-item ${idx === selectedIndex ? "active" : ""}" onclick="selectItem(${idx})">
+              <div>
+                <div class="item-title">${escapeHtml(item.title)}</div>
+                <div class="item-time">Last updated: ${formatTime(item.lastUpdated)}</div>
+              </div>
+              <div class="item-right">
+                <div class="item-qty">Qty: ${item.qty}</div>
+                <div class="item-price">₹${Number(item.price || 0).toFixed(2)}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="text-align:center; padding:16px; color:#64748b;">No books match "${escapeHtml(query)}"</div>`;
     }
-
     function selectItem(idx) {
       selectedIndex = idx;
       render();
