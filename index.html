@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3949ab" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Office Stock Manager</title>
+  <style>
+    :root {
+      --primary: #3949ab;
+      --primary-dark: #283593;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    header h1 { font-size: 18px; font-weight: 600; }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.16);
+      border: none;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .icon-btn:active { background: rgba(255,255,255,0.28); }
+
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+
+    .status {
+      background: #e0e7ff;
+      color: var(--primary-dark);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      color: var(--text);
+      background: #fff;
+      margin-bottom: 12px;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(57,73,171,0.15);
+    }
+
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+
+    .btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:active { background: var(--primary-dark); }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 2px 10px;
+    }
+
+    .section-header h2 { font-size: 15px; font-weight: 600; }
+
+    .stock-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .stock-item.active {
+      border-color: var(--primary);
+      background: #eef2ff;
+    }
+
+    .item-title { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+    .item-time { font-size: 11px; color: var(--muted); }
+    .item-right { text-align: right; min-width: 72px; }
+    .item-qty { font-size: 15px; font-weight: 700; color: var(--primary-dark); }
+    .item-price { font-size: 12px; color: var(--muted); }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 28px;
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(57,73,171,0.35);
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .modal h3 { font-size: 17px; margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      z-index: 40;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Office Stock Manager</h1>
+    <button class="icon-btn" id="syncBtn" onclick="syncFromGoogleSheet()">Sync Sheet</button>
+  </header>
+
+  <div class="container">
+    <div id="statusBox" class="status"></div>
+
+    <div class="card">
+      <label for="titleSelect">Select Title</label>
+      <select id="titleSelect" onchange="onSelectChange()"></select>
+
+      <div class="row">
+        <div>
+          <label for="priceInput">Price (₹)</label>
+          <input type="number" id="priceInput" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+        <div>
+          <label for="qtyInput">Qty</label>
+          <input type="number" id="qtyInput" inputmode="numeric" placeholder="0" />
+        </div>
+      </div>
+
+      <button class="btn" onclick="updateStock()">Update Stock &amp; Timestamp</button>
+    </div>
+
+    <div class="section-header">
+      <h2>Current Stock List (<span id="itemCount">0</span>)</h2>
+    </div>
+    <div id="stockList"></div>
+  </div>
+
+  <button class="fab" onclick="openModal()">+ New Item</button>
+
+  <!-- Add New Item Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3>Add New Stock Item</h3>
+      <label for="newTitle">Title</label>
+      <input type="text" id="newTitle" placeholder="Enter book / item title" />
+      <div class="row">
+        <div>
+          <label for="newPrice">Price (₹)</label>
+          <input type="number" id="newPrice" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+        <div>
+          <label for="newQty">Initial Qty</label>
+          <input type="number" id="newQty" inputmode="numeric" value="0" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="addNewItem()">Add Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Replace with your Google Sheet "File -> Share -> Publish to web -> CSV" URL
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/YOUR_PUBLISHED_SHEET_ID/pub?output=csv";
+    const STORAGE_KEY = "office_stock_items_web_v1";
+
+    let items = [];
+    let selectedIndex = 0;
+
+    function loadItems() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          items = JSON.parse(raw);
+        } catch {
+          items = [];
+        }
+      }
+      if (!items.length) {
+        items = [
+          { title: "Bharatiya Nyaya Sanhita (BNS) Bare Act", price: 250, qty: 12, lastUpdated: null },
+          { title: "BNSS Bare Act", price: 295, qty: 8, lastUpdated: null },
+          { title: "BSA Bare Act", price: 180, qty: 15, lastUpdated: null }
+        ];
+      }
+      sortItems();
+      render();
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function sortItems() {
+      items.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "Not updated yet";
+      const d = new Date(iso);
+      return d.toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true
+      });
+    }
+
+    function render() {
+      const select = document.getElementById("titleSelect");
+      const list = document.getElementById("stockList");
+      document.getElementById("itemCount").textContent = items.length;
+
+      select.innerHTML = items.map((item, idx) =>
+        `<option value="${idx}" ${idx === selectedIndex ? "selected" : ""}>${escapeHtml(item.title)}</option>`
+      ).join("");
+
+      if (items[selectedIndex]) {
+        document.getElementById("priceInput").value = items[selectedIndex].price || "";
+        document.getElementById("qtyInput").value = items[selectedIndex].qty;
+      }
+
+      list.innerHTML = items.map((item, idx) => `
+        <div class="stock-item ${idx === selectedIndex ? "active" : ""}" onclick="selectItem(${idx})">
+          <div>
+            <div class="item-title">${escapeHtml(item.title)}</div>
+            <div class="item-time">Last updated: ${formatTime(item.lastUpdated)}</div>
+          </div>
+          <div class="item-right">
+            <div class="item-qty">Qty: ${item.qty}</div>
+            <div class="item-price">₹${Number(item.price || 0).toFixed(2)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function selectItem(idx) {
+      selectedIndex = idx;
+      render();
+    }
+
+    function onSelectChange() {
+      selectedIndex = parseInt(document.getElementById("titleSelect").value, 10) || 0;
+      render();
+    }
+
+    function updateStock() {
+      if (!items[selectedIndex]) return;
+      const price = parseFloat(document.getElementById("priceInput").value) || 0;
+      const qty = parseInt(document.getElementById("qtyInput").value, 10) || 0;
+
+      items[selectedIndex].price = price;
+      items[selectedIndex].qty = qty;
+      items[selectedIndex].lastUpdated = new Date().toISOString();
+
+      saveItems();
+      render();
+      showToast(`Updated Qty: ${qty} at ${formatTime(items[selectedIndex].lastUpdated)}`);
+    }
+
+    function openModal() {
+      document.getElementById("newTitle").value = "";
+      document.getElementById("newPrice").value = "";
+      document.getElementById("newQty").value = "0";
+      document.getElementById("modalBackdrop").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").style.display = "none";
+    }
+
+    function addNewItem() {
+      const title = document.getElementById("newTitle").value.trim();
+      if (!title) {
+        alert("Please enter a title.");
+        return;
+      }
+      const price = parseFloat(document.getElementById("newPrice").value) || 0;
+      const qty = parseInt(document.getElementById("newQty").value, 10) || 0;
+
+      const newItem = { title, price, qty, lastUpdated: new Date().toISOString() };
+      items.push(newItem);
+      sortItems();
+      selectedIndex = items.findIndex(i => i === newItem);
+      saveItems();
+      render();
+      closeModal();
+      showToast(`Added "${title}"`);
+    }
+
+    async function syncFromGoogleSheet() {
+      const btn = document.getElementById("syncBtn");
+      const status = document.getElementById("statusBox");
+      btn.textContent = "Syncing...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(SHEET_CSV_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length <= 1) throw new Error("Sheet has no data rows");
+
+        const existing = new Set(items.map(i => i.title.toLowerCase()));
+        let added = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvLine(lines[i]);
+          const title = (cols[0] || "").trim();
+          if (!title || existing.has(title.toLowerCase())) continue;
+          const price = parseFloat((cols[1] || "0").trim()) || 0;
+          const qty = parseInt((cols[2] || "0").trim(), 10) || 0;
+          items.push({ title, price, qty, lastUpdated: null });
+          existing.add(title.toLowerCase());
+          added++;
+        }
+
+        sortItems();
+        saveItems();
+        render();
+        status.textContent = `Synced from Google Drive (${added} new titles added).`;
+        status.style.display = "block";
+      } catch (err) {
+        status.textContent = "Sync failed. Check your published Google Sheet CSV URL.";
+        status.style.display = "block";
+      } finally {
+        btn.textContent = "Sync Sheet";
+        btn.disabled = false;
+      }
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === "," && !inQuotes) { result.push(current); current = ""; }
+        else current += ch;
+      }
+      result.push(current);
+      return result;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
