@@ -441,30 +441,47 @@
       btn.disabled = true;
 
       try {
-        const res = await fetch(SHEET_CSV_URL);
+        // Add timestamp so phones never read an old cached CSV
+        const url = `${SHEET_CSV_URL}&t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
         const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
         if (lines.length <= 1) throw new Error("Sheet has no data rows");
 
-        const existing = new Set(items.map(i => i.title.toLowerCase()));
+        const byTitle = new Map(items.map(i => [i.title.toLowerCase(), i]));
         let added = 0;
+        let updated = 0;
 
         for (let i = 1; i < lines.length; i++) {
           const cols = parseCsvLine(lines[i]);
           const title = (cols[0] || "").trim();
-          if (!title || existing.has(title.toLowerCase())) continue;
+          if (!title) continue;
           const price = parseFloat((cols[1] || "0").trim()) || 0;
           const qty = parseInt((cols[2] || "0").trim(), 10) || 0;
-          items.push({ title, price, qty, lastUpdated: null });
-          existing.add(title.toLowerCase());
-          added++;
+          const sheetTime = (cols[3] || "").trim() || null;
+          const key = title.toLowerCase();
+
+          if (byTitle.has(key)) {
+            const existingItem = byTitle.get(key);
+            if (existingItem.price !== price || existingItem.qty !== qty || (sheetTime && existingItem.lastUpdated !== sheetTime)) {
+              existingItem.price = price;
+              existingItem.qty = qty;
+              if (sheetTime) existingItem.lastUpdated = sheetTime;
+              updated++;
+            }
+          } else {
+            const newItem = { title, price, qty, lastUpdated: sheetTime };
+            items.push(newItem);
+            byTitle.set(key, newItem);
+            added++;
+          }
         }
 
         sortItems();
         saveItems();
         render();
-        status.textContent = `Synced from Google Drive (${added} new titles added).`;
+        status.textContent = `Synced (${added} new, ${updated} updated).`;
         status.style.display = "block";
       } catch (err) {
         status.textContent = "Sync failed. Check your published Google Sheet CSV URL.";
