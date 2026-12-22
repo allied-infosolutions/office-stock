@@ -276,8 +276,9 @@
   <script>
     // Replace with your Google Sheet "File -> Share -> Publish to web -> CSV" URL
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRuEpm4qESs3AzOMcdwsYBH2HrjqWPUs6okZ8EeRlhyr2rty_PD_Yg0fLZ_FQNRb0tsOnqmYjKsV6Ei/pub?gid=0&single=true&output=csv";
+    const SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxxj3CnCsXT5taBeCsAG76bCMCwhzsM1H-h1H5WsnJWswm-TVtq4CkNgdI-g42DZ5YsDQ/exec";
     const STORAGE_KEY = "office_stock_items_web_v1";
-
+    
     let items = [];
     let selectedIndex = 0;
 
@@ -297,6 +298,18 @@
     function saveItems() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     }
+    async function pushToSheet(item) {
+  try {
+    await fetch(SCRIPT_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(item)
+    });
+  } catch (err) {
+    console.error("Sheet update failed:", err);
+  }
+}
 
     function sortItems() {
       items.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
@@ -359,6 +372,7 @@
       items[selectedIndex].lastUpdated = new Date().toISOString();
 
       saveItems();
+      pushToSheet(items[selectedIndex]);
       render();
       showToast(`Updated Qty: ${qty} at ${formatTime(items[selectedIndex].lastUpdated)}`);
     }
@@ -388,6 +402,7 @@
       sortItems();
       selectedIndex = items.findIndex(i => i === newItem);
       saveItems();
+      pushToSheet(newItem);
       render();
       closeModal();
       showToast(`Added "${title}"`);
