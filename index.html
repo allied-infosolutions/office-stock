@@ -316,23 +316,27 @@
 
     async function pushAllLocalToSheet() {
       const status = document.getElementById("statusBox");
-      const updatedItems = items.filter(i => i.lastUpdated);
-      if (!updatedItems.length) {
-        showToast("No local updates to push.");
+      if (!items.length) {
+        showToast("No items to push.");
         return;
       }
-      status.textContent = `Pushing ${updatedItems.length} updated items to Google Sheet...`;
+      status.textContent = `Pushing all ${items.length} items to Google Sheet...`;
       status.style.display = "block";
 
-      for (const item of updatedItems) {
-        await pushToSheet(item);
-        await new Promise(r => setTimeout(r, 250));
+      try {
+        await fetch(SCRIPT_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(items)
+        });
+        status.textContent = `Done! Sent all ${items.length} items to Google Sheet.`;
+        showToast("Complete sheet pushed!");
+      } catch (err) {
+        status.textContent = "Push failed. Check your connection.";
+        console.error(err);
       }
-
-      status.textContent = `Done! Pushed ${updatedItems.length} items to Google Sheet.`;
-      showToast("All local updates pushed!");
     }
-
     function sortItems() {
       items.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
     }
