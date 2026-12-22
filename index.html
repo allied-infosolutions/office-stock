@@ -216,7 +216,10 @@
 
   <header>
     <h1>Office Stock Manager</h1>
-    <button class="icon-btn" id="syncBtn" onclick="syncFromGoogleSheet()">Sync Sheet</button>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" onclick="pushAllLocalToSheet()">Push All</button>
+      <button class="icon-btn" id="syncBtn" onclick="syncFromGoogleSheet()">Sync Sheet</button>
+    </div>
   </header>
 
   <div class="container">
