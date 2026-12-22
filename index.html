@@ -448,3 +448,60 @@
 
         for (let i = 1; i < lines.length; i++) {
           const cols = parseCsvLine(lines[i]);
+          const title = (cols[0] || "").trim();
+          if (!title || existing.has(title.toLowerCase())) continue;
+          const price = parseFloat((cols[1] || "0").trim()) || 0;
+          const qty = parseInt((cols[2] || "0").trim(), 10) || 0;
+          items.push({ title, price, qty, lastUpdated: null });
+          existing.add(title.toLowerCase());
+          added++;
+        }
+
+        sortItems();
+        saveItems();
+        render();
+        status.textContent = `Synced from Google Drive (${added} new titles added).`;
+        status.style.display = "block";
+      } catch (err) {
+        status.textContent = "Sync failed. Check your published Google Sheet CSV URL.";
+        status.style.display = "block";
+      } finally {
+        btn.textContent = "Sync Sheet";
+        btn.disabled = false;
+      }
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === "," && !inQuotes) { result.push(current); current = ""; }
+        else current += ch;
+      }
+      result.push(current);
+      return result;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    loadItems();
+    syncFromGoogleSheet();
+    setInterval(syncFromGoogleSheet, 120000);
+  </script>
+</body>
+</html>
